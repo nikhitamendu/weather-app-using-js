@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <form id="form">
+        <input type="text"placeholder="Enter city name"id="city"/>
+        <button>Search</button>
+        <div id="result-container"></div>
+ 
+    </form>
+    <script>
+        const form=document.getElementById("form")
+        const city=document.getElementById("city")
+        const result=document.getElementById("result-container")
+        const apikey="57993e9b9635afe6699acb9f6ad83345"
+        form.addEventListener("submit",(e)=>{    //e anedi submit nundi vachina trigger ayina value
+            e.preventDefault()    //page load avvakunda hold cheyaadaniki
+            let url=`https://api.openweathermap.org/data/2.5/weather?q=${city.value}&appid=${apikey}&units=metric`
+
+            fetch(url)
+            .then((res)=>{
+                console.log(res)
+                return res.json()   //json ante object = value  format lo ravadaniki
+            })
+            .then((res)=>{
+            console.log(res)
+            if(res.cod=="404"){
+            alert ("city not found")}
+
+            let {main,sys,name}=res
+            let weatherData={
+                name,country:sys.country,temp:main.temp
+            }
+            city.value=""
+            display(weatherData)
+
+        })})
+        function display(weatherData){
+            console.log(weatherData)
+            result.innerHTML+=`
+            <div class="card">
+                <p>City: ${weatherData.name}</p>
+                <p>City: ${weatherData.temp}</p>
+                <p>Country:${weatherData.country}</p>
+            <div/>
+
+            `
+        }
+    </script>
+</body>
+</html>
