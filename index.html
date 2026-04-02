@@ -1,55 +1,298 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkyWatch – Weather App</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:sans-serif;min-height:100vh;transition:background 1.2s ease;}
+    body.sky-clear{background:linear-gradient(160deg,#1a6fc4 0%,#56b4f7 50%,#f9d976 100%);}
+    body.sky-clouds{background:linear-gradient(160deg,#5c6f8a 0%,#8fa3bb 50%,#c9d6e3 100%);}
+    body.sky-rain{background:linear-gradient(160deg,#1a2a3a 0%,#2c4a6e 50%,#3a6090 100%);}
+    body.sky-storm{background:linear-gradient(160deg,#0d0d1a 0%,#1a1a3e 50%,#2d1f4e 100%);}
+    body.sky-snow{background:linear-gradient(160deg,#c8ddf0 0%,#ddeeff 50%,#f0f7ff 100%);}
+    body.sky-haze{background:linear-gradient(160deg,#c4a35a 0%,#e8c97a 50%,#f5e0a0 100%);}
+    body.sky-default{background:linear-gradient(160deg,#1a6fc4 0%,#56b4f7 50%,#a8d8f0 100%);}
+
+    .app{max-width:480px;margin:0 auto;padding:1.5rem 1rem 2rem;display:flex;flex-direction:column;min-height:100vh;}
+
+    .header{text-align:center;margin-bottom:1.5rem;}
+    .header h1{font-size:26px;font-weight:700;color:#fff;letter-spacing:-0.5px;text-shadow:0 1px 6px rgba(0,0,0,0.25);}
+    .header p{font-size:13px;color:rgba(255,255,255,0.75);margin-top:4px;}
+
+    .search-box{display:flex;gap:8px;margin-bottom:1.5rem;}
+    .search-box input{flex:1;height:46px;padding:0 16px;font-size:15px;border:none;border-radius:14px;background:rgba(255,255,255,0.92);color:#111;outline:none;min-width:0;}
+    .search-box input::placeholder{color:#999;}
+    .search-box input:focus{box-shadow:0 0 0 3px rgba(255,255,255,0.5);}
+    .search-box button{height:46px;padding:0 20px;font-size:14px;font-weight:600;border:none;border-radius:14px;background:rgba(255,255,255,0.95);color:#1a5fa5;cursor:pointer;white-space:nowrap;transition:all .15s;}
+    .search-box button:hover{background:#fff;transform:translateY(-1px);}
+    .search-box button:active{transform:scale(0.97);}
+
+    .card{border-radius:20px;overflow:hidden;background:rgba(255,255,255,0.15);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.3);margin-bottom:16px;animation:fadeUp .3s ease both;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+    .card-hero{padding:20px 20px 14px;display:flex;align-items:flex-start;justify-content:space-between;}
+    .card-city{font-size:22px;font-weight:700;color:#fff;line-height:1.1;}
+    .card-country{font-size:13px;color:rgba(255,255,255,0.7);margin-top:3px;}
+    .card-time{font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;}
+    .card-temp-block{text-align:right;}
+    .card-temp{font-size:54px;font-weight:300;color:#fff;line-height:1;letter-spacing:-2px;}
+    .card-feels{font-size:12px;color:rgba(255,255,255,0.65);margin-top:4px;}
+
+    .card-cond-row{padding:0 20px 14px;display:flex;align-items:center;gap:10px;}
+    .cond-icon{font-size:26px;line-height:1;}
+    .cond-label{font-size:15px;color:rgba(255,255,255,0.9);font-weight:500;}
+
+    .card-art{width:100%;height:80px;overflow:hidden;display:block;}
+    .card-art svg{width:100%;height:100%;display:block;}
+
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,0.1);}
+    .stat{padding:12px 14px;background:rgba(0,0,0,0.12);}
+    .stat-label{font-size:10px;color:rgba(255,255,255,0.55);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;}
+    .stat-value{font-size:15px;font-weight:600;color:#fff;}
+
+    .empty{text-align:center;padding:3rem 1rem;color:rgba(255,255,255,0.7);}
+    .empty-scene{margin-bottom:1rem;}
+    .empty p{font-size:14px;}
+
+    .toast{background:rgba(200,40,40,0.85);color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:12px;animation:fadeUp .2s ease;}
+
+    @media(max-width:400px){
+      .stats-grid{grid-template-columns:repeat(2,1fr);}
+      .card-temp{font-size:42px;}
+      .card-city{font-size:18px;}
+      .header h1{font-size:20px;}
+    }
+    @media(max-width:320px){
+      .search-box{flex-direction:column;}
+      .search-box button{width:100%;}
+    }
+  </style>
 </head>
-<body>
-    <form id="form">
-        <input type="text"placeholder="Enter city name"id="city"/>
-        <button>Search</button>
-        <div id="result-container"></div>
- 
-    </form>
-    <script>
-        const form=document.getElementById("form")
-        const city=document.getElementById("city")
-        const result=document.getElementById("result-container")
-        const apikey="57993e9b9635afe6699acb9f6ad83345"
-        form.addEventListener("submit",(e)=>{    //e anedi submit nundi vachina trigger ayina value
-            e.preventDefault()    //page load avvakunda hold cheyaadaniki
-            let url=`https://api.openweathermap.org/data/2.5/weather?q=${city.value}&appid=${apikey}&units=metric`
+<body class="sky-default">
 
-            fetch(url)
-            .then((res)=>{
-                console.log(res)
-                return res.json()   //json ante object = value  format lo ravadaniki
-            })
-            .then((res)=>{
-            console.log(res)
-            if(res.cod=="404"){
-            alert ("city not found")}
+<div class="app">
+  <div class="header">
+    <h1>⛅ SkyWatch</h1>
+    <p>Live weather for any city worldwide</p>
+  </div>
 
-            let {main,sys,name}=res
-            let weatherData={
-                name,country:sys.country,temp:main.temp
-            }
-            city.value=""
-            display(weatherData)
+  <form id="form">
+    <div class="search-box">
+      <input type="text" placeholder="Search city..." id="city" autocomplete="off"/>
+      <button type="submit" id="btn">Search</button>
+    </div>
+  </form>
 
-        })})
-        function display(weatherData){
-            console.log(weatherData)
-            result.innerHTML+=`
-            <div class="card">
-                <p>City: ${weatherData.name}</p>
-                <p>City: ${weatherData.temp}</p>
-                <p>Country:${weatherData.country}</p>
-            <div/>
+  <div id="toast-area"></div>
 
-            `
-        }
-    </script>
+  <div id="result-container">
+    <div class="empty">
+      <div class="empty-scene">
+        <svg viewBox="0 0 200 80" width="200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="30" r="22" fill="rgba(255,255,255,0.3)"/>
+          <circle cx="75" cy="38" r="16" fill="rgba(255,255,255,0.25)"/>
+          <circle cx="125" cy="36" r="18" fill="rgba(255,255,255,0.25)"/>
+          <ellipse cx="100" cy="48" rx="38" ry="12" fill="rgba(255,255,255,0.2)"/>
+          <line x1="60" y1="62" x2="55" y2="75" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="80" y1="60" x2="75" y2="73" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="100" y1="62" x2="95" y2="75" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="120" y1="60" x2="115" y2="73" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="140" y1="62" x2="135" y2="75" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <p>Search for a city above to see live weather</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById("form");
+  const cityInput = document.getElementById("city");
+  const result = document.getElementById("result-container");
+  const btn = document.getElementById("btn");
+  const toastArea = document.getElementById("toast-area");
+  const apikey = "57993e9b9635afe6699acb9f6ad83345";
+
+  function clearArt() {
+    return `<svg viewBox="0 0 480 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <rect width="480" height="80" fill="rgba(255,200,50,0.15)"/>
+      <circle cx="380" cy="-10" r="60" fill="rgba(255,220,80,0.25)"/>
+      <circle cx="380" cy="-10" r="40" fill="rgba(255,230,100,0.3)"/>
+      <line x1="330" y1="20" x2="300" y2="20" stroke="rgba(255,220,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="360" y1="5" x2="348" y2="-7" stroke="rgba(255,220,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="380" y1="0" x2="380" y2="-14" stroke="rgba(255,220,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="400" y1="5" x2="412" y2="-7" stroke="rgba(255,220,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="430" y1="20" x2="460" y2="20" stroke="rgba(255,220,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="80" cy="55" rx="55" ry="18" fill="rgba(255,255,255,0.18)"/>
+      <ellipse cx="120" cy="46" rx="38" ry="14" fill="rgba(255,255,255,0.22)"/>
+      <ellipse cx="50" cy="50" rx="28" ry="12" fill="rgba(255,255,255,0.15)"/>
+      <ellipse cx="220" cy="65" rx="40" ry="12" fill="rgba(255,255,255,0.12)"/>
+    </svg>`;
+  }
+
+  function cloudsArt() {
+    return `<svg viewBox="0 0 480 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <rect width="480" height="80" fill="rgba(100,120,140,0.2)"/>
+      <ellipse cx="120" cy="35" rx="80" ry="28" fill="rgba(255,255,255,0.2)"/>
+      <ellipse cx="160" cy="25" rx="55" ry="22" fill="rgba(255,255,255,0.25)"/>
+      <ellipse cx="80" cy="32" rx="45" ry="18" fill="rgba(255,255,255,0.18)"/>
+      <ellipse cx="340" cy="45" rx="90" ry="24" fill="rgba(255,255,255,0.15)"/>
+      <ellipse cx="380" cy="32" rx="60" ry="20" fill="rgba(255,255,255,0.2)"/>
+      <ellipse cx="290" cy="40" rx="40" ry="16" fill="rgba(255,255,255,0.15)"/>
+    </svg>`;
+  }
+
+  function rainArt() {
+    const lines = [40,80,120,160,200,240,280,320,360,400,440].map((x,i)=>
+      `<line x1="${x}" y1="${30+i%3*5}" x2="${x-8}" y2="${58+i%3*5}" stroke="rgba(150,200,255,0.55)" stroke-width="1.5" stroke-linecap="round"/>`
+    ).join('');
+    const lines2 = [60,110,165,215,265,315,365,415].map((x,i)=>
+      `<line x1="${x}" y1="${40+i%2*8}" x2="${x-7}" y2="${65+i%2*8}" stroke="rgba(150,200,255,0.4)" stroke-width="1.2" stroke-linecap="round"/>`
+    ).join('');
+    return `<svg viewBox="0 0 480 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <rect width="480" height="80" fill="rgba(20,60,120,0.25)"/>
+      <ellipse cx="160" cy="15" rx="120" ry="30" fill="rgba(80,120,180,0.3)"/>
+      <ellipse cx="340" cy="20" rx="100" ry="25" fill="rgba(60,100,160,0.25)"/>
+      ${lines}${lines2}
+    </svg>`;
+  }
+
+  function stormArt() {
+    const drops = [50,100,160,290,400,440].map((x,i)=>
+      `<line x1="${x}" y1="${38+i%3*4}" x2="${x-6}" y2="${62+i%3*4}" stroke="rgba(150,180,255,0.35)" stroke-width="1.2" stroke-linecap="round"/>`
+    ).join('');
+    return `<svg viewBox="0 0 480 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <rect width="480" height="80" fill="rgba(10,10,30,0.4)"/>
+      <ellipse cx="200" cy="10" rx="160" ry="35" fill="rgba(30,20,60,0.5)"/>
+      <ellipse cx="350" cy="18" rx="120" ry="28" fill="rgba(40,20,70,0.4)"/>
+      <polygon points="240,18 224,48 238,48 218,75 258,42 242,42 260,18" fill="rgba(255,240,50,0.7)"/>
+      <polygon points="340,10 328,36 340,36 322,65 354,32 342,32 356,10" fill="rgba(255,240,50,0.45)"/>
+      ${drops}
+    </svg>`;
+  }
+
+  function snowArt() {
+    const flakes = [50,95,145,195,245,295,345,395,440].map((x,i) => {
+      const y = 35 + i % 4 * 10;
+      return `<g transform="translate(${x},${y})">
+        <line x1="0" y1="-7" x2="0" y2="7" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="-7" y1="0" x2="7" y2="0" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="-5" y1="-5" x2="5" y2="5" stroke="rgba(255,255,255,0.5)" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="5" y1="-5" x2="-5" y2="5" stroke="rgba(255,255,255,0.5)" stroke-width="1.2" stroke-linecap="round"/>
+      </g>`;
+    }).join('');
+    return `<svg viewBox="0 0 480 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <rect width="480" height="80" fill="rgba(180,220,255,0.15)"/>
+      <ellipse cx="150" cy="15" rx="110" ry="28" fill="rgba(255,255,255,0.3)"/>
+      <ellipse cx="360" cy="20" rx="90" ry="22" fill="rgba(255,255,255,0.25)"/>
+      ${flakes}
+    </svg>`;
+  }
+
+  function hazeArt() {
+    const bands = [0,16,32,48,64].map((y,i)=>
+      `<line x1="${20+i*5}" y1="${y+12}" x2="${440-i*8}" y2="${y+12}" stroke="rgba(255,200,100,${(0.25-i*0.04).toFixed(2)})" stroke-width="5" stroke-linecap="round"/>`
+    ).join('');
+    return `<svg viewBox="0 0 480 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <rect width="480" height="80" fill="rgba(200,140,40,0.2)"/>
+      <circle cx="80" cy="20" r="28" fill="rgba(255,200,80,0.35)"/>
+      <circle cx="80" cy="20" r="18" fill="rgba(255,220,100,0.45)"/>
+      ${bands}
+    </svg>`;
+  }
+
+  const themes = {
+    Clear:        { sky: "sky-clear",  icon: "☀️",  label: "Clear sky",    art: clearArt  },
+    Clouds:       { sky: "sky-clouds", icon: "☁️",  label: "Cloudy",       art: cloudsArt },
+    Rain:         { sky: "sky-rain",   icon: "🌧️", label: "Rainy",        art: rainArt   },
+    Drizzle:      { sky: "sky-rain",   icon: "🌦️", label: "Drizzle",      art: rainArt   },
+    Thunderstorm: { sky: "sky-storm",  icon: "⛈️", label: "Thunderstorm", art: stormArt  },
+    Snow:         { sky: "sky-snow",   icon: "❄️",  label: "Snowy",        art: snowArt   },
+    Mist:         { sky: "sky-clouds", icon: "🌫️", label: "Misty",        art: cloudsArt },
+    Haze:         { sky: "sky-haze",   icon: "🌫️", label: "Hazy",         art: hazeArt   },
+    Fog:          { sky: "sky-clouds", icon: "🌁",  label: "Foggy",        art: cloudsArt },
+  };
+
+  function setSky(cls) {
+    document.body.className = cls || "sky-default";
+  }
+
+  function showToast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = msg;
+    toastArea.innerHTML = "";
+    toastArea.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  function display(d, raw) {
+    const empty = result.querySelector(".empty");
+    if (empty) empty.remove();
+
+    const theme    = themes[d.main] || themes.Clouds;
+    setSky(theme.sky);
+
+    const feels    = raw.main.feels_like != null ? Math.round(raw.main.feels_like) + "°C" : "—";
+    const humidity = raw.main.humidity   != null ? raw.main.humidity + "%" : "—";
+    const wind     = raw.wind?.speed     != null ? Math.round(raw.wind.speed * 3.6) + " km/h" : "—";
+    const vis      = raw.visibility      != null ? Math.round(raw.visibility / 1000) + " km" : "—";
+    const pressure = raw.main.pressure        ? raw.main.pressure + " hPa" : "—";
+    const timeStr  = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-hero">
+        <div>
+          <div class="card-city">${d.name}</div>
+          <div class="card-country">${d.country}</div>
+          <div class="card-time">Updated at ${timeStr}</div>
+        </div>
+        <div class="card-temp-block">
+          <div class="card-temp">${d.temp}°</div>
+          <div class="card-feels">Feels like ${feels}</div>
+        </div>
+      </div>
+      <div class="card-cond-row">
+        <span class="cond-icon">${theme.icon}</span>
+        <span class="cond-label">${theme.label}</span>
+      </div>
+      <div class="card-art">${theme.art()}</div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-label">Humidity</div><div class="stat-value">${humidity}</div></div>
+        <div class="stat"><div class="stat-label">Wind</div><div class="stat-value">${wind}</div></div>
+        <div class="stat"><div class="stat-label">Visibility</div><div class="stat-value">${vis}</div></div>
+        <div class="stat"><div class="stat-label">Pressure</div><div class="stat-value">${pressure}</div></div>
+      </div>`;
+    result.prepend(card);
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const val = cityInput.value.trim();
+    if (!val) return;
+    btn.textContent = "...";
+    btn.disabled = true;
+
+    fetch(`https://api.openweathermap.org/data/2.5/weather?q=${val}&appid=${apikey}&units=metric`)
+      .then(r => r.json())
+      .then(res => {
+        btn.textContent = "Search";
+        btn.disabled = false;
+        if (res.cod == "404") { showToast("City not found. Try another name."); return; }
+        const { main, sys, name, weather } = res;
+        display({ name, country: sys.country, temp: Math.round(main.temp), main: weather[0].main }, res);
+        cityInput.value = "";
+      })
+      .catch(() => {
+        btn.textContent = "Search";
+        btn.disabled = false;
+        showToast("Network error. Please try again.");
+      });
+  });
+</script>
 </body>
 </html>
